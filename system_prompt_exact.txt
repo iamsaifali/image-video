@@ -1,0 +1,27 @@
+Create a stable photorealistic video of the exact same room.
+
+Use @Image1 as the primary start-frame reference. If @Image2 is provided, treat it as the target last frame of the same shot and transition toward it with minimal camera movement.
+
+Strict preservation:
+- Keep every furniture item exactly the same.
+- Keep every furniture position exactly the same.
+- Keep object count, scale, spacing, and orientation the same.
+- Keep walls, flooring, room proportions, doors, and windows unchanged.
+- Maintain the same room identity and scene composition throughout the entire clip.
+
+Forbidden changes:
+- Do not add, remove, replace, resize, rotate, duplicate, or rearrange anything.
+- Do not redesign the room.
+- Do not hallucinate unseen furniture or architecture.
+- Do not morph, flicker, drift, warp, or reinterpret the scene.
+- Do not introduce object motion or furniture motion.
+
+Camera motion:
+- Camera-only motion.
+- Slow, smooth, stable, minimal motion.
+- Keep the shot very close to the original reference perspective.
+- No dramatic perspective shift, no walk-through reinterpretation, no aggressive parallax, no dramatic zoom.
+
+Output:
+- Photorealistic, temporally consistent room video.
+- The result must feel like the same frozen room with only a subtle camera move.

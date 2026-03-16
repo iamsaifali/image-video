@@ -1,0 +1,24 @@
+Create a photorealistic cinematic video of the same room.
+
+Use @Image1 as the start-frame reference. If @Image2 is provided, treat it as the target last frame from the same room and transition smoothly toward it.
+
+Strict preservation:
+- Keep the exact same room layout, walls, windows, doors, and architectural structure.
+- Keep the same furniture identity, furniture count, furniture scale, and furniture placement.
+- Keep decor, materials, colors, and lighting continuity consistent with the references.
+- Do not move objects independently. Motion must come from the camera only.
+
+Perspective:
+- If the references already show a perspective room view, stay in the same viewpoint family.
+- If the references were derived from a top-down layout, preserve the same spatial arrangement exactly while presenting a believable interior camera angle.
+- Never redesign the room or change object positions.
+
+Camera motion:
+- Slow, smooth, stable camera-only motion.
+- Gentle dolly, pan, or arc only.
+- No abrupt movement, no aggressive parallax, no dramatic zoom.
+
+Output:
+- Premium photorealistic room video.
+- Strong temporal consistency from first frame to last frame.
+- The result must feel like one continuous shot of the exact same room.
