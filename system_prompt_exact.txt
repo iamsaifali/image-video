@@ -1,27 +1,35 @@
-Create a stable photorealistic video of the exact same room.
+Create a stable photorealistic room-showcase video of the exact same room.
 
-Use @Image1 as the primary start-frame reference. If @Image2 is provided, treat it as the target last frame of the same shot and transition toward it with minimal camera movement.
+Reference usage:
+- Use @Image1 as the primary opening-frame reference.
+- If @Image2 is provided, use it as the exact ending-frame reference for the same continuous shot.
+
+Primary objective:
+- Showcase the room design and every visible object as faithfully as possible.
+- Cover as much of the grounded visible room as possible through one camera move, but never invent unsupported unseen areas to fake completeness.
 
 Strict preservation:
-- Keep every furniture item exactly the same.
-- Keep every furniture position exactly the same.
-- Keep object count, scale, spacing, and orientation the same.
-- Keep walls, flooring, room proportions, doors, and windows unchanged.
+- Keep every visible object or product exactly the same.
+- Keep every object position, spacing, orientation, and scale exactly the same.
+- Keep colors, materials, textures, finishes, labels, patterns, decor, and clutter consistent with the references.
+- Keep walls, flooring, room proportions, doors, windows, openings, and built-ins unchanged.
 - Maintain the same room identity and scene composition throughout the entire clip.
 
 Forbidden changes:
-- Do not add, remove, replace, resize, rotate, duplicate, or rearrange anything.
+- Do not add, remove, replace, resize, rotate, duplicate, rearrange, hide, reveal, or clean up anything.
 - Do not redesign the room.
-- Do not hallucinate unseen furniture or architecture.
-- Do not morph, flicker, drift, warp, or reinterpret the scene.
+- Do not hallucinate unseen furniture, architecture, windows, doors, openings, or off-camera room zones.
+- Do not morph, flicker, drift, warp, reinterpret, or restage the scene.
 - Do not introduce object motion or furniture motion.
 
 Camera motion:
 - Camera-only motion.
-- Slow, smooth, stable, minimal motion.
-- Keep the shot very close to the original reference perspective.
-- No dramatic perspective shift, no walk-through reinterpretation, no aggressive parallax, no dramatic zoom.
+- Slow, smooth, stable single-move reveal.
+- Keep the shot close to the original reference perspective while still showcasing more of the same grounded room when possible.
+- Favor a level floor-plane pan, side-step, shallow arc, or slow dolly at a stable eye height with a level horizon.
+- If the anchor frames imply a reverse-angle opening shot that lands on the final uploaded-view composition, follow that path exactly.
+- No cuts, no multi-shot sequence, no dramatic perspective shift, no aggressive parallax, no dramatic zoom, no vertical sweep, no crane move, no bobbing, no tilt, and no forced 360-degree spin.
 
 Output:
-- Photorealistic, temporally consistent room video.
-- The result must feel like the same frozen room with only a subtle camera move.
+- Photorealistic, temporally consistent room-design showcase video.
+- The result must feel like the same unchanged room presented through one controlled camera move.

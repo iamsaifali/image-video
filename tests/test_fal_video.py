@@ -114,6 +114,8 @@ def test_submit_request_uses_start_end_frames_for_o1(tmp_path: Path) -> None:
     end_image.write_bytes(b"end")
 
     request_id, start_url, end_url = service.submit_request(
+        model_id="fal-ai/kling-video/o1/image-to-video",
+        video_model="kling_o1",
         start_image_path=start_image,
         end_image_path=end_image,
         prompt="room prompt",
@@ -137,6 +139,63 @@ def test_submit_request_uses_start_end_frames_for_o1(tmp_path: Path) -> None:
         "aspect_ratio": "1:1",
         "negative_prompt": "no drift",
         "cfg_scale": 0.6,
+    }
+
+
+def test_submit_request_uses_veo_first_last_frame_arguments(tmp_path: Path) -> None:
+    prompt_path = tmp_path / "prompt.txt"
+    prompt_path.write_text("room prompt", encoding="utf-8")
+    settings = _build_settings(tmp_path)
+    service = FalVideoService(settings)
+    captured: dict[str, object] = {}
+
+    class FakeClient:
+        def upload_file(self, path: Path) -> str:
+            return f"https://example.com/{path.name}"
+
+        def submit(
+            self,
+            model_id: str,
+            *,
+            arguments: dict[str, object],
+            start_timeout: int,
+        ) -> SimpleNamespace:
+            captured["model_id"] = model_id
+            captured["arguments"] = arguments
+            captured["start_timeout"] = start_timeout
+            return SimpleNamespace(request_id="req_veo")
+
+    service._client = FakeClient()  # type: ignore[assignment]  # pylint: disable=protected-access
+    start_image = tmp_path / "start.png"
+    end_image = tmp_path / "end.png"
+    start_image.write_bytes(b"start")
+    end_image.write_bytes(b"end")
+
+    request_id, start_url, end_url = service.submit_request(
+        model_id="fal-ai/veo3.1/first-last-frame-to-video",
+        video_model="veo_3_1",
+        start_image_path=start_image,
+        end_image_path=end_image,
+        prompt="camera-only room showcase",
+        duration=8,
+        cfg_scale=None,
+        negative_prompt="no drift",
+        image_width=1024,
+        image_height=1024,
+    )
+
+    assert request_id == "req_veo"
+    assert start_url == "https://example.com/start.png"
+    assert end_url == "https://example.com/end.png"
+    assert captured["model_id"] == "fal-ai/veo3.1/first-last-frame-to-video"
+    assert captured["start_timeout"] == settings.request_start_timeout_seconds
+    assert captured["arguments"] == {
+        "prompt": "camera-only room showcase",
+        "first_frame_url": "https://example.com/start.png",
+        "last_frame_url": "https://example.com/end.png",
+        "duration": "8s",
+        "aspect_ratio": "auto",
+        "negative_prompt": "no drift",
     }
 
 

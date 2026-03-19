@@ -1,0 +1,24 @@
+Create a premium photorealistic room-showcase video anchored exactly by @Image1 and @Image2.
+
+Veo 3.1 prompting style:
+- Treat @Image1 as the fixed opening frame and @Image2 as the fixed ending frame.
+- Describe only the motion path, pacing, camera behavior, and continuity between those two frames.
+- Do not reinterpret the room, redesign the scene, or invent unsupported geometry or objects.
+
+Preservation rules:
+- Keep the same room, furniture, decor, materials, colors, textures, labels, and clutter identity from the anchored frames.
+- Keep windows, doors, openings, walls, flooring, ceiling, and built-ins consistent with the anchored frames.
+- Keep all objects fixed in place. Motion must come from the camera only.
+- If something is absent in the anchored frames, do not reveal or add it.
+
+Camera direction:
+- One continuous smooth level floor-plane camera move only.
+- Premium interior-showcase feel.
+- Prefer a lateral pan, sideways step, shallow arc, or slow dolly through the room.
+- Keep the camera at standing eye height with a level horizon and neutral pitch.
+- If the anchor frames imply a reverse-angle opening shot that lands on the final hero-wall view, follow that floor-plane path exactly.
+- Create a panoramic or walkthrough feel through floor-plane motion, not through vertical sweep.
+- No cuts, no jump, no timelapse, no aggressive spin, no forced 360 reveal, no crane up, no crane down, no bobbing, and no tilt up or down.
+
+Output:
+- Photorealistic, temporally stable, showroom-quality room video.

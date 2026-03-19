@@ -20,6 +20,7 @@ from fal_client.client import (
 )
 
 from app.config import Settings
+from app.generation import VideoModel
 from app.schemas import VideoRequestRecord
 
 
@@ -36,11 +37,13 @@ class FalVideoService:
     def submit_request(
         self,
         *,
+        model_id: str,
+        video_model: VideoModel,
         start_image_path: Path,
         end_image_path: Path | None,
         prompt: str,
         duration: int,
-        cfg_scale: float,
+        cfg_scale: float | None,
         negative_prompt: str,
         image_width: int,
         image_height: int,
@@ -52,6 +55,7 @@ class FalVideoService:
             else None
         )
         arguments = self._build_submit_arguments(
+            video_model=video_model,
             prompt=prompt,
             duration=duration,
             cfg_scale=cfg_scale,
@@ -62,7 +66,7 @@ class FalVideoService:
             image_height=image_height,
         )
         handle = self._client.submit(
-            self._settings.fal_model_id,
+            model_id,
             arguments=arguments,
             start_timeout=self._settings.request_start_timeout_seconds,
         )
@@ -79,7 +83,7 @@ class FalVideoService:
 
         try:
             status = self._client.status(
-                self._settings.fal_model_id,
+                record.model_id,
                 record.request_id,
                 with_logs=True,
             )
@@ -87,7 +91,7 @@ class FalVideoService:
 
             if isinstance(status, Completed):
                 result = self._client.result(
-                    self._settings.fal_model_id,
+                    record.model_id,
                     record.request_id,
                 )
                 record.result_payload = result
@@ -167,8 +171,8 @@ class FalVideoService:
         record.touch()
         return record
 
-    def cancel_request(self, request_id: str) -> None:
-        self._client.cancel(self._settings.fal_model_id, request_id)
+    def cancel_request(self, request_id: str, model_id: str) -> None:
+        self._client.cancel(model_id, request_id)
 
     def download_result(self, request_id: str, remote_video_url: str) -> Path:
         self._settings.outputs_dir.mkdir(parents=True, exist_ok=True)
@@ -252,16 +256,33 @@ class FalVideoService:
     def _build_submit_arguments(
         self,
         *,
+        video_model: VideoModel,
         prompt: str,
         duration: int,
-        cfg_scale: float,
+        cfg_scale: float | None,
         negative_prompt: str,
         start_image_url: str,
         end_image_url: str | None,
         image_width: int,
         image_height: int,
     ) -> dict[str, str | float]:
+        if video_model == "veo_3_1":
+            if end_image_url is None:
+                raise RuntimeError(
+                    "Veo 3.1 requires both first and last frame images."
+                )
+            return {
+                "prompt": prompt,
+                "first_frame_url": start_image_url,
+                "last_frame_url": end_image_url,
+                "duration": f"{duration}s",
+                "aspect_ratio": "auto",
+                "negative_prompt": negative_prompt,
+            }
+
         if self._uses_o1_workflow:
+            if cfg_scale is None:
+                raise RuntimeError("Kling O1 requires cfg_scale.")
             arguments: dict[str, str | float] = {
                 "prompt": prompt,
                 "start_image_url": start_image_url,
@@ -277,6 +298,8 @@ class FalVideoService:
                 arguments["end_image_url"] = end_image_url
             return arguments
 
+        if cfg_scale is None:
+            raise RuntimeError("Selected fal workflow requires cfg_scale.")
         return {
             "prompt": prompt,
             "image_url": start_image_url,

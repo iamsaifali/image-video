@@ -5,22 +5,28 @@ import { type ReactNode, startTransition, useDeferredValue, useEffect, useEffect
 
 import {
   type GenerationMode,
+  type VideoModel,
   type VideoJobResponse,
   type VideoJobStatus,
   computeGenerationProgress,
   extractLogMessage,
   formatFileSize,
-  formatGenerationMode,
   formatJobStatus,
+  formatVideoModel,
   getBrowserApiBaseUrl,
   getPlayableVideoUrl,
   isTerminalStatus,
 } from "@/lib/video";
 
 const ACCEPTED_IMAGE_TYPES = "image/png,image/jpeg,image/webp,image/gif";
-const MODE_DEFAULT_CFG_SCALE: Record<GenerationMode, number> = {
-  cinematic_walkthrough: 1.0,
-  exact_layout: 0.7,
+const DEFAULT_CFG_SCALE = 0.8;
+const MODEL_DURATION_OPTIONS: Record<VideoModel, Array<4 | 5 | 6 | 8 | 10>> = {
+  kling_o1: [5, 10],
+  veo_3_1: [4, 6, 8],
+};
+const MODEL_DEFAULT_DURATION: Record<VideoModel, 4 | 5 | 6 | 8 | 10> = {
+  kling_o1: 5,
+  veo_3_1: 8,
 };
 
 export function VideoStudio() {
@@ -28,15 +34,18 @@ export function VideoStudio() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [job, setJob] = useState<VideoJobResponse | null>(null);
-  const [generationMode, setGenerationMode] = useState<GenerationMode>("cinematic_walkthrough");
-  const [duration, setDuration] = useState<5 | 10>(5);
-  const [cfgScale, setCfgScale] = useState(MODE_DEFAULT_CFG_SCALE.cinematic_walkthrough);
+  const [videoModel, setVideoModel] = useState<VideoModel>("kling_o1");
+  const generationMode: GenerationMode = "cinematic_walkthrough";
+  const [duration, setDuration] = useState<4 | 5 | 6 | 8 | 10>(MODEL_DEFAULT_DURATION.kling_o1);
+  const [cfgScale, setCfgScale] = useState(DEFAULT_CFG_SCALE);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const deferredJob = useDeferredValue(job);
+  const supportsCfgScale = videoModel === "kling_o1";
+  const durationOptions = MODEL_DURATION_OPTIONS[videoModel];
 
   useEffect(() => {
     if (!selectedFile) {
@@ -97,9 +106,12 @@ export function VideoStudio() {
 
     const formData = new FormData();
     formData.append("image", selectedFile, selectedFile.name);
+    formData.append("video_model", videoModel);
     formData.append("generation_mode", generationMode);
     formData.append("duration", String(duration));
-    formData.append("cfg_scale", cfgScale.toFixed(1));
+    if (supportsCfgScale) {
+      formData.append("cfg_scale", cfgScale.toFixed(1));
+    }
     formData.append("wait_for_result", "false");
     formData.append("download_result", "true");
 
@@ -174,7 +186,7 @@ export function VideoStudio() {
               </h1>
               <p className="mt-4 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">
                 Upload a room image, let Gemini build a controlled start and end storyboard when available,
-                then monitor Kling O1 generation and review every stage side by side.
+                then generate with Kling O1 or Veo 3.1 and review every stage side by side.
               </p>
             </div>
 
@@ -184,7 +196,7 @@ export function VideoStudio() {
                 label="Storyboard"
                 value={deferredJob?.image_preprocessing_model ?? "Gemini start/end frames"}
               />
-              <HeroMetric label="Output" value="Kling O1 video preview" />
+              <HeroMetric label="Output" value={job ? formatVideoModel(job.video_model) : formatVideoModel(videoModel)} />
             </div>
           </div>
         </section>
@@ -321,41 +333,54 @@ export function VideoStudio() {
                   Generation settings
                 </p>
                 <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-[var(--foreground)]">
-                  Motion controls
+                  Model and motion controls
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
-                  Tune the camera behavior while keeping the layout grounded in the original image.
+                  Select the video model first, then tune the room-showcase behavior while keeping the layout grounded in the original image.
                 </p>
               </div>
 
               <div className="mt-6 grid gap-4">
                 <ModeCard
-                  active={generationMode === "cinematic_walkthrough"}
-                  eyebrow="Recommended"
-                  title="Cinematic walkthrough"
-                  description="Best for top-down room inputs. The motion result feels like a person stepping into the room with a controlled camera."
+                  active={videoModel === "kling_o1"}
+                  eyebrow="Provider"
+                  title="Kling O1"
+                  description="Best when you need 5s or 10s clips and strong first-to-last frame interpolation."
                   onClick={() => {
-                    setGenerationMode("cinematic_walkthrough");
-                    setCfgScale(MODE_DEFAULT_CFG_SCALE.cinematic_walkthrough);
+                    setVideoModel("kling_o1");
+                    setDuration(MODEL_DEFAULT_DURATION.kling_o1);
+                    setCfgScale(DEFAULT_CFG_SCALE);
                   }}
                 />
                 <ModeCard
-                  active={generationMode === "exact_layout"}
-                  eyebrow="Conservative"
-                  title="Exact layout"
-                  description="Stays tighter to the framing and arrangement when you want the result to preserve the source composition more directly."
+                  active={videoModel === "veo_3_1"}
+                  eyebrow="Provider"
+                  title="Veo 3.1"
+                  description="Uses Veo 3.1 first/last-frame generation with 4s, 6s, or 8s durations and motion-first prompting."
                   onClick={() => {
-                    setGenerationMode("exact_layout");
-                    setCfgScale(MODE_DEFAULT_CFG_SCALE.exact_layout);
+                    setVideoModel("veo_3_1");
+                    setDuration(MODEL_DEFAULT_DURATION.veo_3_1);
                   }}
                 />
+              </div>
+
+              <div className="mt-6 rounded-[22px] border border-[var(--panel-border)] bg-[var(--panel-strong)] p-4">
+                <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-[var(--muted)]">
+                  Storyboard behavior
+                </p>
+                <h3 className="mt-2 text-lg font-semibold text-[var(--foreground)]">
+                  Room walkthrough showcase
+                </h3>
+                <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
+                  Gemini generates a reverse-angle opening frame and a destination frame that lands near the uploaded view, then the selected video model follows that camera path.
+                </p>
               </div>
 
               <div className="mt-5 grid gap-4 sm:grid-cols-2">
                 <div className="rounded-[22px] border border-[var(--panel-border)] bg-[var(--panel-strong)] p-4">
                   <p className="text-sm font-medium text-[var(--foreground)]">Duration</p>
                   <div className="mt-4 inline-flex rounded-full border border-[var(--panel-border)] bg-[var(--surface-soft)] p-1">
-                    {[5, 10].map((value) => (
+                    {durationOptions.map((value) => (
                       <button
                         key={value}
                         className={`rounded-full px-4 py-2 text-sm font-semibold ${
@@ -363,7 +388,7 @@ export function VideoStudio() {
                             ? "bg-[var(--button-primary)] text-[var(--button-primary-text)]"
                             : "text-[var(--muted)] hover:text-[var(--foreground)]"
                         }`}
-                        onClick={() => setDuration(value as 5 | 10)}
+                        onClick={() => setDuration(value)}
                         type="button"
                       >
                         {value}s
@@ -371,31 +396,43 @@ export function VideoStudio() {
                     ))}
                   </div>
                   <p className="mt-3 text-xs leading-5 text-[var(--muted)]">
-                    Shorter clips reduce drift and keep the room geometry more reliable.
+                    {videoModel === "veo_3_1"
+                      ? "Veo 3.1 supports 4s, 6s, and 8s on this endpoint."
+                      : "Shorter Kling clips reduce drift and keep the room geometry more reliable."}
                   </p>
                 </div>
 
                 <div className="rounded-[22px] border border-[var(--panel-border)] bg-[var(--panel-strong)] p-4">
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-sm font-medium text-[var(--foreground)]">Guidance scale</p>
-                    <span className="font-mono text-sm text-[var(--muted)]">{cfgScale.toFixed(1)}</span>
-                  </div>
-                  <input
-                    className="mt-4 w-full accent-[var(--accent)]"
-                    max="1.0"
-                    min="0.1"
-                    onChange={(event) => {
-                      setCfgScale(Number(event.currentTarget.value));
-                    }}
-                    step="0.1"
-                    type="range"
-                    value={cfgScale}
-                  />
-                  <p className="mt-3 text-xs leading-5 text-[var(--muted)]">
-                    {generationMode === "cinematic_walkthrough"
-                      ? "Higher guidance strengthens the walk-through camera language."
-                      : "Lower guidance helps the result stay closer to the uploaded image."}
-                  </p>
+                  {supportsCfgScale ? (
+                    <>
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-sm font-medium text-[var(--foreground)]">Guidance scale</p>
+                        <span className="font-mono text-sm text-[var(--muted)]">{cfgScale.toFixed(1)}</span>
+                      </div>
+                      <input
+                        className="mt-4 w-full accent-[var(--accent)]"
+                        max="1.0"
+                        min="0.1"
+                        onChange={(event) => {
+                          setCfgScale(Number(event.currentTarget.value));
+                        }}
+                        step="0.1"
+                        type="range"
+                        value={cfgScale}
+                      />
+                      <p className="mt-3 text-xs leading-5 text-[var(--muted)]">
+                        Higher guidance strengthens the walkthrough camera language on Kling.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-sm font-medium text-[var(--foreground)]">Model behavior</p>
+                      <p className="mt-4 text-sm leading-6 text-[var(--muted)]">
+                        Veo 3.1 does not expose a `cfg_scale` control on this fal endpoint. The result is guided
+                        through the anchored first and last frames plus a motion-focused prompt.
+                      </p>
+                    </>
+                  )}
                 </div>
               </div>
             </article>
@@ -433,7 +470,7 @@ export function VideoStudio() {
                   <StageLabel active={Boolean(job)} label="Storyboard" />
                   <StageLabel
                     active={job?.status === "in_queue" || job?.status === "in_progress" || job?.status === "completed"}
-                    label="Kling"
+                    label={job ? formatVideoModel(job.video_model) : formatVideoModel(videoModel)}
                   />
                   <StageLabel active={job?.status === "completed"} label="Preview" />
                 </div>
@@ -451,11 +488,11 @@ export function VideoStudio() {
                         : "Idle"
                   }
                 />
-                <InfoCard label="Duration" value={job ? `${job.duration}s` : `${duration}s`} />
                 <InfoCard
-                  label="Mode"
-                  value={job ? formatGenerationMode(job.generation_mode) : formatGenerationMode(generationMode)}
+                  label="Video model"
+                  value={job ? formatVideoModel(job.video_model) : formatVideoModel(videoModel)}
                 />
+                <InfoCard label="Duration" value={job ? `${job.duration}s` : `${duration}s`} />
               </div>
 
               <div className="mt-5 flex flex-wrap gap-3">
@@ -541,8 +578,12 @@ export function VideoStudio() {
 
                 <MediaPanel
                   badge="Step 3"
-                  title="Motion end frame"
-                  subtitle="Deterministic target frame for the Kling O1 transition"
+                  title="End frame anchor"
+                  subtitle={
+                    deferredJob?.video_model === "veo_3_1"
+                      ? "Last-frame anchor for the Veo 3.1 transition"
+                      : "Target frame used for the video transition"
+                  }
                 >
                   <ImageFrame
                     alt="Generated motion end frame"
@@ -623,6 +664,10 @@ export function VideoStudio() {
                     <MetricRow
                       label="Motion end"
                       value={deferredJob?.end_frame_image_url ? "Ready" : "Pending"}
+                    />
+                    <MetricRow
+                      label="Video model"
+                      value={job ? formatVideoModel(job.video_model) : formatVideoModel(videoModel)}
                     />
                     <MetricRow
                       label="Remote output"

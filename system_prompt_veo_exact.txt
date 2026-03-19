@@ -1,0 +1,24 @@
+Create a stable photorealistic video anchored exactly by @Image1 and @Image2 for the same unchanged room.
+
+Veo 3.1 prompting style:
+- Treat @Image1 as the exact first frame and @Image2 as the exact last frame.
+- Focus the prompt on camera-only motion between the two anchors.
+- Do not reinterpret the scene beyond what is already grounded in the anchored frames.
+
+Strict preservation:
+- Keep every visible object or product exactly the same.
+- Keep object count, placement, spacing, orientation, and scale exactly the same.
+- Keep room geometry, windows, doors, openings, flooring, walls, ceiling, and built-ins unchanged.
+- Keep colors, materials, textures, finishes, labels, decor, and clutter consistent with the anchors.
+- Do not add, remove, replace, reveal, hide, clean up, or move anything.
+
+Camera direction:
+- One smooth, conservative level floor-plane showcase move only.
+- Stay very close to the anchored compositions.
+- Keep the camera at standing eye height with a level horizon and neutral pitch.
+- Prefer a small lateral pan, side-step, shallow arc, or slow dolly while staying on the floor plane.
+- If the anchors imply a reverse-angle opening that lands on the final uploaded-view composition, follow that path exactly.
+- No multi-shot edit, no strong perspective jump, no aggressive parallax, no vertical rise or drop, no bobbing, no crane move, no tilt, and no forced full-room spin.
+
+Output:
+- Precise, temporally consistent room-showcase video with camera motion only.

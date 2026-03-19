@@ -4,9 +4,14 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
-from app.generation import DEFAULT_GENERATION_MODE, GenerationMode
+from app.generation import (
+    DEFAULT_GENERATION_MODE,
+    DEFAULT_VIDEO_MODEL,
+    GenerationMode,
+    VideoModel,
+)
 
 
 VideoJobStatus = Literal[
@@ -27,11 +32,12 @@ class VideoRequestRecord(BaseModel):
     request_id: str
     status: VideoJobStatus
     generation_mode: GenerationMode = DEFAULT_GENERATION_MODE
+    video_model: VideoModel = DEFAULT_VIDEO_MODEL
     model_id: str
     prompt: str
     negative_prompt: str
     duration: int
-    cfg_scale: float
+    cfg_scale: float | None
     source_image_path: str
     normalized_image_path: str
     preprocessed_image_path: str | None = None
@@ -53,6 +59,13 @@ class VideoRequestRecord(BaseModel):
     created_at: datetime = Field(default_factory=utc_now)
     updated_at: datetime = Field(default_factory=utc_now)
 
+    @field_validator("generation_mode", mode="before")
+    @classmethod
+    def normalize_legacy_generation_mode(cls, value: str) -> str:
+        if str(value).strip() == "exact_layout":
+            return DEFAULT_GENERATION_MODE
+        return str(value).strip()
+
     def touch(self) -> None:
         self.updated_at = utc_now()
 
@@ -67,9 +80,10 @@ class VideoJobResponse(BaseModel):
     request_id: str
     status: VideoJobStatus
     generation_mode: GenerationMode = DEFAULT_GENERATION_MODE
+    video_model: VideoModel = DEFAULT_VIDEO_MODEL
     model_id: str
     duration: int
-    cfg_scale: float
+    cfg_scale: float | None
     queue_position: int | None = None
     image_preprocessing_model: str | None = None
     source_image_url: str | None = None
@@ -83,6 +97,13 @@ class VideoJobResponse(BaseModel):
     error: str | None = None
     created_at: datetime
     updated_at: datetime
+
+    @field_validator("generation_mode", mode="before")
+    @classmethod
+    def normalize_legacy_generation_mode(cls, value: str) -> str:
+        if str(value).strip() == "exact_layout":
+            return DEFAULT_GENERATION_MODE
+        return str(value).strip()
 
     @classmethod
     def from_record(
@@ -98,6 +119,7 @@ class VideoJobResponse(BaseModel):
             request_id=record.request_id,
             status=record.status,
             generation_mode=record.generation_mode,
+            video_model=record.video_model,
             model_id=record.model_id,
             duration=record.duration,
             cfg_scale=record.cfg_scale,

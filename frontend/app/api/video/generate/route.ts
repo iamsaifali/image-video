@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     backendForm.set("image", image, image.name);
 
     for (const fieldName of [
-      "generation_mode",
+      "video_model",
       "duration",
       "cfg_scale",
       "wait_for_result",

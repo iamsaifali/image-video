@@ -22,7 +22,13 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import Settings, get_settings
-from app.generation import DEFAULT_GENERATION_MODE, parse_generation_mode
+from app.generation import (
+    DEFAULT_GENERATION_MODE,
+    DEFAULT_VIDEO_MODEL,
+    parse_generation_mode,
+    parse_video_model,
+    supported_durations_for_video_model,
+)
 from app.schemas import VideoJobResponse, VideoRequestRecord
 from app.services.fal_video import FalVideoService
 from app.services.gemini_image import (
@@ -112,15 +118,19 @@ def create_app(
     )
 
     @app.get("/healthz")
-    async def healthz() -> dict[str, str | None]:
+    async def healthz() -> dict[str, object]:
         return {
             "status": "ok",
-            "model": app_settings.fal_model_id,
+            "model": app_settings.model_id_for_video_model(
+                app_settings.default_video_model
+            ),
             "image_preprocessing_model": (
                 image_service.model if image_service is not None else None
             ),
             "system_prompt_path": str(app_settings.system_prompt_path),
             "default_generation_mode": app_settings.default_generation_mode,
+            "default_video_model": app_settings.default_video_model,
+            "available_video_models": ["kling_o1", "veo_3_1"],
         }
 
     @app.post(
@@ -132,6 +142,7 @@ def create_app(
         request: Request,
         response: Response,
         image: Annotated[UploadFile, File(description="Single input room image")],
+        video_model: Annotated[str, Form()] = DEFAULT_VIDEO_MODEL,
         generation_mode: Annotated[str, Form()] = DEFAULT_GENERATION_MODE,
         duration: Annotated[int, Form()] = 5,
         cfg_scale: Annotated[float | None, Form()] = None,
@@ -147,11 +158,25 @@ def create_app(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
                 detail=str(exc),
             ) from exc
-
-        if duration not in {5, 10}:
+        try:
+            selected_video_model = parse_video_model(video_model)
+        except ValueError as exc:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
-                detail="duration must be 5 or 10 seconds.",
+                detail=str(exc),
+            ) from exc
+
+        supported_durations = supported_durations_for_video_model(
+            selected_video_model
+        )
+        if duration not in supported_durations:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=(
+                    "duration must be one of: "
+                    + ", ".join(str(value) for value in supported_durations)
+                    + " seconds for the selected video model."
+                ),
             )
         if cfg_scale is not None and cfg_scale <= 0:
             raise HTTPException(
@@ -180,6 +205,8 @@ def create_app(
                     source_image_path=prepared_image.normalized_path,
                     output_dir=prepared_image.source_path.parent,
                     generation_mode=selected_generation_mode,
+                    duration_seconds=duration,
+                    video_model=selected_video_model,
                 )
             except Exception as exc:
                 shutil.rmtree(
@@ -190,23 +217,58 @@ def create_app(
                     status_code=status.HTTP_502_BAD_GATEWAY,
                     detail=f"Failed to generate the Gemini storyboard: {exc}",
                 ) from exc
+        elif selected_video_model == "veo_3_1":
+            try:
+                generated_storyboard = await run_in_threadpool(
+                    _build_camera_only_storyboard,
+                    source_image_path=prepared_image.normalized_path,
+                    output_dir=prepared_image.source_path.parent,
+                    duration_seconds=duration,
+                )
+            except Exception as exc:
+                shutil.rmtree(
+                    app_settings.uploads_dir / staging_id,
+                    ignore_errors=True,
+                )
+                raise HTTPException(
+                    status_code=status.HTTP_502_BAD_GATEWAY,
+                    detail=f"Failed to prepare the Veo storyboard: {exc}",
+                ) from exc
 
-        resolved_cfg_scale = (
-            cfg_scale
-            if cfg_scale is not None
-            else app_settings.cfg_scale_default_for_mode(selected_generation_mode)
+        if selected_video_model == "veo_3_1":
+            resolved_cfg_scale = None
+        else:
+            resolved_cfg_scale = (
+                cfg_scale
+                if cfg_scale is not None
+                else app_settings.cfg_scale_default_for_request(
+                    selected_video_model,
+                    selected_generation_mode,
+                )
+            )
+        prompt = app_settings.prompt_for_request(
+            selected_video_model,
+            selected_generation_mode,
+            duration_seconds=duration,
         )
-        prompt = app_settings.prompt_for_mode(selected_generation_mode)
         negative = (
             negative_prompt.strip()
             if negative_prompt
-            else app_settings.negative_prompt_for_mode(selected_generation_mode)
+            else app_settings.negative_prompt_for_request(
+                selected_video_model,
+                selected_generation_mode,
+            )
+        )
+        selected_model_id = app_settings.model_id_for_video_model(
+            selected_video_model
         )
 
         try:
             request_id, remote_image_url, remote_end_image_url = (
                 await run_in_threadpool(
                 video_service.submit_request,
+                    model_id=selected_model_id,
+                    video_model=selected_video_model,
                     start_image_path=(
                         generated_storyboard.start_frame.path
                         if generated_storyboard is not None
@@ -250,7 +312,8 @@ def create_app(
             request_id=request_id,
             status="submitted",
             generation_mode=selected_generation_mode,
-            model_id=app_settings.fal_model_id,
+            video_model=selected_video_model,
+            model_id=selected_model_id,
             prompt=prompt,
             negative_prompt=negative,
             duration=duration,
@@ -360,7 +423,11 @@ def create_app(
             return _video_job_response(request, record)
 
         try:
-            await run_in_threadpool(video_service.cancel_request, request_id)
+            await run_in_threadpool(
+                video_service.cancel_request,
+                request_id,
+                record.model_id,
+            )
         except Exception as exc:
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
@@ -412,6 +479,43 @@ def _request_asset_url(request: Request, asset_path: str | None) -> str | None:
         return None
     asset_route = f"{path.parent.name}/{path.name}"
     return str(request.url_for("request_assets", path=asset_route))
+
+
+def _build_camera_only_storyboard(
+    *,
+    source_image_path: Path,
+    output_dir: Path,
+    duration_seconds: int,
+) -> GeneratedStoryboard:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    end_frame_path = output_dir / "motion_end.png"
+    GeminiImageService.create_deterministic_camera_end_frame(
+        source_image_path,
+        end_frame_path,
+        duration_seconds=duration_seconds,
+    )
+    return GeneratedStoryboard(
+        start_frame=GeneratedImage(
+            path=source_image_path,
+            mime_type="image/png",
+            prompt=(
+                "Original uploaded image used as the anchored first frame for "
+                "a camera-only room-showcase video."
+            ),
+            model="uploaded-image-anchor",
+            role="start_frame",
+        ),
+        end_frame=GeneratedImage(
+            path=end_frame_path,
+            mime_type="image/png",
+            prompt=(
+                "Deterministic camera-only last frame derived from the uploaded "
+                "image to preserve the exact room and object layout."
+            ),
+            model="deterministic-camera-end-frame",
+            role="end_frame",
+        ),
+    )
 
 
 app = create_app()

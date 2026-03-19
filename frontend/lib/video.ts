@@ -6,7 +6,8 @@ export type VideoJobStatus =
   | "failed"
   | "cancelled";
 
-export type GenerationMode = "cinematic_walkthrough" | "exact_layout";
+export type GenerationMode = "cinematic_walkthrough";
+export type VideoModel = "kling_o1" | "veo_3_1";
 
 export type VideoJobLog = Record<string, unknown>;
 
@@ -14,9 +15,10 @@ export interface VideoJobResponse {
   request_id: string;
   status: VideoJobStatus;
   generation_mode: GenerationMode;
+  video_model: VideoModel;
   model_id: string;
   duration: number;
-  cfg_scale: number;
+  cfg_scale: number | null;
   queue_position: number | null;
   image_preprocessing_model: string | null;
   source_image_url: string | null;
@@ -41,10 +43,15 @@ export function getBrowserApiBaseUrl() {
 }
 
 export function formatGenerationMode(mode: GenerationMode) {
-  if (mode === "cinematic_walkthrough") {
-    return "cinematic walkthrough";
+  void mode;
+  return "room walkthrough showcase";
+}
+
+export function formatVideoModel(model: VideoModel) {
+  if (model === "veo_3_1") {
+    return "Veo 3.1";
   }
-  return "exact layout";
+  return "Kling O1";
 }
 
 export function isTerminalStatus(status: VideoJobStatus) {

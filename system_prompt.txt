@@ -1,24 +1,35 @@
-Create a photorealistic cinematic video of the same room.
+Create a premium photorealistic cinematic room-showcase video of the exact same room.
 
-Use @Image1 as the start-frame reference. If @Image2 is provided, treat it as the target last frame from the same room and transition smoothly toward it.
+Reference usage:
+- Use @Image1 as the exact opening-frame anchor.
+- If @Image2 is provided, use it as the exact ending-frame anchor for one continuous shot.
+
+Primary objective:
+- Showcase the room design, furniture, materials, textures, lighting, and object relationships like a high-end interior shot.
+- Reveal as much of the grounded visible room as possible without inventing unsupported off-camera areas.
 
 Strict preservation:
-- Keep the exact same room layout, walls, windows, doors, and architectural structure.
-- Keep the same furniture identity, furniture count, furniture scale, and furniture placement.
-- Keep decor, materials, colors, and lighting continuity consistent with the references.
+- Keep the same room layout, walls, windows, doors, openings, built-ins, and structure.
+- Keep the same object and product identity, count, scale, orientation, spacing, and placement.
+- Keep colors, materials, textures, finishes, labels, patterns, reflections, and decor consistent.
+- If a window, door, opening, object, or clutter item is absent in the references, keep it absent. Do not reveal, add, clear, or clean it up.
 - Do not move objects independently. Motion must come from the camera only.
 
 Perspective:
 - If the references already show a perspective room view, stay in the same viewpoint family.
-- If the references were derived from a top-down layout, preserve the same spatial arrangement exactly while presenting a believable interior camera angle.
-- Never redesign the room or change object positions.
+- If the references were derived from a top-down layout, preserve the same spatial arrangement exactly while presenting a believable interior camera path.
+- If the references were derived from a top-down layout, keep the video as a human-eye interior perspective shot. Never drift back into bird's-eye, plan, dollhouse, or ceiling view.
+- Never redesign the room, replace products, or reveal unsupported unseen geometry.
 
 Camera motion:
-- Slow, smooth, stable camera-only motion.
-- Gentle dolly, pan, or arc only.
-- No abrupt movement, no aggressive parallax, no dramatic zoom.
+- One continuous, smooth, stable camera-only move.
+- Prefer a gentle level floor-plane pan, step, arc, or slow dolly.
+- Keep the camera at standing eye height with a level horizon and neutral pitch.
+- If the anchor frames imply a reverse-angle opening shot that lands on the final uploaded-view composition, follow that floor-plane path exactly.
+- The move should feel like a person filming the room while the room stays fixed.
+- No cuts, no multi-shot sequence, no timelapse, no abrupt acceleration, no aggressive parallax, no dramatic zoom, no vertical sweep, no crane move, no bobbing, no tilt, and no forced full spin into unseen areas.
 
 Output:
-- Premium photorealistic room video.
+- Premium photorealistic room-design showcase video.
 - Strong temporal consistency from first frame to last frame.
-- The result must feel like one continuous shot of the exact same room.
+- The result must feel like one continuous cinematic shot of the unchanged room.
